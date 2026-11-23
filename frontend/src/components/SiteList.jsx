@@ -53,9 +53,16 @@ export default function SiteList({ sites, night, selectedId, onSelect }) {
                 </td>
                 <td>
                   {level ? (
-                    <span className="score-pill" style={{ background: level.background, color: level.color }}>
-                      {site.score} {level.label}
-                    </span>
+                    <>
+                      <span className="score-pill" style={{ background: level.background, color: level.color }}>
+                        {site.score} {level.label}
+                      </span>
+                      {/* Show the drive penalty so the order makes sense (stakeholder feedback) */}
+                      <div className="overall">
+                        Overall {Math.round(site.rank_score)}
+                        {site.score > Math.round(site.rank_score) && ` (−${site.score - Math.round(site.rank_score)} drive)`}
+                      </div>
+                    </>
                   ) : (
                     <span className="score-pill none">No score</span>
                   )}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { fetchRankingCalendar, fetchRankings, fetchSites, geocodePlace } from "../api";
 import { formatMinutes } from "../utils/distance";
@@ -7,6 +7,21 @@ import MapView from "./MapView";
 import NightCalendar from "./NightCalendar";
 import SiteList from "./SiteList";
 import "./SearchPage.css";
+
+// Sort choices for the results (stakeholder feedback: some people only care about the sky,
+// others only about the drive). "overall" is the server's order: score minus the drive penalty.
+const SORTS = {
+  overall: { label: "Best overall", note: "Sorted by Overall: the night's score minus up to 10 points for longer drives." },
+  sky: { label: "Best sky", note: "Sorted by the night's score only, ignoring drive time." },
+  drive: { label: "Shortest drive", note: "Sorted by drive time, closest first." },
+};
+
+function sortSites(sites, sortBy) {
+  const sorted = [...sites];
+  if (sortBy === "sky") sorted.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.drive_minutes - b.drive_minutes);
+  if (sortBy === "drive") sorted.sort((a, b) => a.drive_minutes - b.drive_minutes);
+  return sorted.map((site, index) => ({ ...site, rank: index + 1 })); // "#" = position in this list
+}
 
 export default function SearchPage() {
   // What the user typed / chose
@@ -20,6 +35,7 @@ export default function SearchPage() {
   const [calendar, setCalendar] = useState([]); // best score for each of the next 7 nights
   const [search, setSearch] = useState(null); // { point, maxDrive } the current results are for
   const [selectedId, setSelectedId] = useState(null); // site picked in the list or on the map
+  const [sortBy, setSortBy] = useState("overall");
 
   // Messages for the user
   const [loading, setLoading] = useState("");
@@ -123,7 +139,7 @@ export default function SearchPage() {
     }
   }
 
-  const results = rankings?.results;
+  const results = useMemo(() => (rankings ? sortSites(rankings.results, sortBy) : null), [rankings, sortBy]);
   const changedSinceSearch = search && maxDriveMinutes !== search.maxDrive;
 
   return (
@@ -156,14 +172,14 @@ export default function SearchPage() {
           id="drive"
           type="range"
           min="30"
-          max="300"
+          max="480"
           step="15"
           value={maxDriveMinutes}
           onChange={(e) => setMaxDriveMinutes(Number(e.target.value))}
         />
         <div className="range-labels">
           <span>30 min</span>
-          <span>5 hr</span>
+          <span>8 hr</span>
         </div>
 
         <button type="submit" className="primary" disabled={Boolean(loading)}>
@@ -205,8 +221,18 @@ export default function SearchPage() {
         {results && (
           <section className="results-panel">
             <h2>Best spots for {formatNight(rankings.night, { weekday: "long", month: "short", day: "numeric" })}</h2>
+            <div className="sort-row">
+              <label htmlFor="sort">Sort by</label>
+              <select id="sort" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                {Object.entries(SORTS).map(([key, option]) => (
+                  <option key={key} value={key}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <p className="note">
-              Ranked by the night&apos;s score, with a small penalty for longer drives.{" "}
+              {SORTS[sortBy].note}{" "}
               {rankings.drive_source === "openrouteservice"
                 ? "Drive times are real driving routes."
                 : "~ means the drive time is an estimate (real routing wasn't available)."}

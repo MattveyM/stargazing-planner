@@ -62,7 +62,7 @@ button.secondary { background: #fff; border: 1px solid #1f2a44; color: #1f2a44; 
 /* Results list beside the map on wide screens */
 .results-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .results-layout .map-wrapper { position: sticky; top: 16px; margin-top: 8px; }
-.table-scroll { max-height: 520px; overflow-y: auto; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; }
+.table-scroll { max-height: 520px; overflow: auto; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; }
 .table-scroll .site-table th { position: sticky; top: 0; z-index: 1; }
 .site-table tbody tr { cursor: pointer; }
 .site-table tbody tr:hover { background: #f7f8fb; }
@@ -74,7 +74,7 @@ button.secondary { background: #fff; border: 1px solid #1f2a44; color: #1f2a44; 
 .score-pill.none { background: #eef0f3; color: #555; font-weight: 400; }
 
 @media (max-width: 900px) {
-  .results-layout { grid-template-columns: 1fr; }
+  .results-layout { grid-template-columns: minmax(0, 1fr); }   /* minmax: never wider than the screen */
   .results-layout .map-wrapper { position: static; order: -1; }   /* map first, list under it */
   .calendar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -84,3 +84,9 @@ button.secondary { background: #fff; border: 1px solid #1f2a44; color: #1f2a44; 
   .map { height: 340px; }
   .site-table { font-size: 12px; }
 }
+
+/* Week 7: sort menu and the "Overall" line under each score */
+.sort-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.sort-row label { font-weight: 600; }
+.sort-row select { padding: 6px 8px; font-size: 15px; border: 1px solid #c9cfdb; border-radius: 6px; background: #fff; }
+.overall { font-size: 12px; color: #555; margin-top: 2px; white-space: nowrap; }

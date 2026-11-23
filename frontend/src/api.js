@@ -1,7 +1,8 @@
 // All calls to outside services live in this one file.
 
-// Address of our FastAPI back end (set in frontend/.env, with a default for local use)
-export const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+// Address of our FastAPI back end. Empty = same address as the React app: in development,
+// Vite forwards /api to the back end (see vite.config.js), which keeps the login cookie simple.
+export const API_URL = import.meta.env.VITE_API_URL || "";
 
 // GET /api/sites -> list of every dark-sky site from our database
 export async function fetchSites() {
@@ -12,7 +13,7 @@ export async function fetchSites() {
 
 // Shared helper: GET a path on our API and return the JSON (or throw a clear error)
 async function getJson(path) {
-  const response = await fetch(`${API_URL}${path}`);
+  const response = await fetch(`${API_URL}${path}`, { credentials: "include" });
   if (response.status === 404) throw new Error("Not found");
   if (!response.ok) throw new Error(`Server error ${response.status}`);
   return response.json();
@@ -39,6 +40,53 @@ export function fetchRankings({ latitude, longitude, maxDrive, night }) {
 export function fetchRankingCalendar({ latitude, longitude, maxDrive }) {
   const params = new URLSearchParams({ lat: latitude, lon: longitude, max_drive: maxDrive });
   return getJson(`/api/rankings/nights?${params}`);
+}
+
+// ---------- Accounts (Week 7) ----------
+// The server keeps you logged in with an httpOnly cookie, so React never sees or stores a token.
+// credentials: "include" tells the browser to send that cookie along.
+
+// Turn the server's error into a sentence we can show the user.
+async function errorMessage(response) {
+  try {
+    const body = await response.json();
+    if (typeof body.detail === "string") return body.detail; // e.g. "Email or password is incorrect."
+    if (Array.isArray(body.detail)) {
+      // 422 from FastAPI: a list of field problems
+      const fields = body.detail.map((problem) => problem.loc[problem.loc.length - 1]);
+      if (fields.includes("email")) return "Enter a valid email address.";
+      if (fields.includes("password")) return "Passwords need at least 8 characters.";
+    }
+  } catch {
+    // not JSON
+  }
+  return `Something went wrong (error ${response.status}). Try again.`;
+}
+
+async function postJson(path, body) {
+  const response = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  });
+  if (!response.ok) throw new Error(await errorMessage(response));
+  return response.json();
+}
+
+export const signUp = ({ email, password, displayName }) =>
+  postJson("/api/auth/signup", { email, password, display_name: displayName || null });
+
+export const logIn = ({ email, password }) => postJson("/api/auth/login", { email, password });
+
+export const logOut = () => postJson("/api/auth/logout");
+
+// GET /api/auth/me -> the logged-in user, or null if nobody is logged in
+export async function fetchMe() {
+  const response = await fetch(`${API_URL}/api/auth/me`, { credentials: "include" });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`Server error ${response.status}`);
+  return response.json();
 }
 
 // Turn a typed place name or zip code (like "Bothell" or "98011") into coordinates.
