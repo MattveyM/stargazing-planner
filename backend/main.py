@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
+import auth
 from astronomy import LOCAL_TZ
 from db import get_connection
 from drive_times import get_drive_times
@@ -13,16 +14,20 @@ from rankings import rank_sites
 app = FastAPI(
     title="Stargazing Planner API",
     description="Finds the best night and place to stargaze in the Pacific Northwest.",
-    version="0.4.0",
+    version="0.5.0",
 )
 
 # Allow the React app (running on port 5173) to call this API from the browser.
+# (In development, Vite also forwards /api requests here, so the login cookie works on one address.)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,   # let the browser send the login cookie
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth.router)   # /api/auth/signup, /login, /logout, /me
 
 SITE_COLUMNS = "id, name, region, state, latitude, longitude, elevation_ft, bortle, road_access, notes"
 

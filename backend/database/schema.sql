@@ -4,7 +4,7 @@
 
 SET client_min_messages = warning;  -- hide "does not exist" notices
 
-DROP TABLE IF EXISTS observations, predictions, forecasts, trips, favorites, sites, users CASCADE;
+DROP TABLE IF EXISTS sessions, observations, predictions, forecasts, trips, favorites, sites, users CASCADE;
 
 -- People who create accounts
 CREATE TABLE users (
@@ -15,6 +15,15 @@ CREATE TABLE users (
     is_admin       BOOLEAN      NOT NULL DEFAULT FALSE,
     created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
+
+-- Logged-in sessions (the cookie holds a random token; we only store its SHA-256 hash)
+CREATE TABLE sessions (
+    token_hash  CHAR(64)    PRIMARY KEY,
+    user_id     INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at  TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX sessions_user_id_idx ON sessions (user_id);
 
 -- Dark-sky stargazing spots
 CREATE TABLE sites (
@@ -96,4 +105,4 @@ CREATE TABLE observations (
     recorded_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (site_id, night)
 );
--- (No extra indexes needed: each UNIQUE constraint above already creates one.)
+-- (Other than sessions_user_id_idx, no extra indexes needed: each UNIQUE constraint above already creates one.)

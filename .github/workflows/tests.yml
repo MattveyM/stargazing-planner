@@ -1,0 +1,84 @@
+# Runs every time code is pushed to GitHub (or a pull request is opened).
+# The back-end job starts a fresh PostgreSQL database, loads the schema and the 38 sites, and runs pytest.
+# The front-end job checks the React code for mistakes (lint) and makes sure it builds.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: stargazing
+        ports:
+          - 5432:5432
+        # wait until the database is ready before running the steps
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stargazing
+      PGPASSWORD: postgres
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: Set up the database (tables, 38 sites, migrations)
+        run: |
+          psql -h localhost -U postgres -d stargazing -v ON_ERROR_STOP=1 -f database/schema.sql
+          psql -h localhost -U postgres -d stargazing -v ON_ERROR_STOP=1 -f database/seed_sites.sql
+          for file in database/migrations/*.sql; do
+            psql -h localhost -U postgres -d stargazing -v ON_ERROR_STOP=1 -f "$file"
+          done
+
+      - name: Run the tests
+        run: pytest -v
+
+  frontend:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
