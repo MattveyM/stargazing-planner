@@ -36,6 +36,8 @@ CREATE TABLE sites (
     elevation_ft  INTEGER,
     bortle        SMALLINT         NOT NULL CHECK (bortle BETWEEN 1 AND 9),  -- 1 = darkest sky, 9 = city
     road_access   VARCHAR(20)      NOT NULL CHECK (road_access IN ('Year-round', 'Seasonal')),
+    open_from_month SMALLINT       CHECK (open_from_month BETWEEN 1 AND 12),  -- months the road is usually open
+    open_to_month   SMALLINT       CHECK (open_to_month BETWEEN 1 AND 12),    -- (filled in by migration 003)
     notes         TEXT,
     created_at    TIMESTAMPTZ      NOT NULL DEFAULT NOW()
 );

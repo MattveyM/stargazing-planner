@@ -5,6 +5,8 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 import auth
+import favorites
+import trips
 from astronomy import LOCAL_TZ
 from db import get_connection
 from drive_times import get_drive_times
@@ -14,7 +16,7 @@ from rankings import rank_sites
 app = FastAPI(
     title="Stargazing Planner API",
     description="Finds the best night and place to stargaze in the Pacific Northwest.",
-    version="0.5.0",
+    version="0.6.0",
 )
 
 # Allow the React app (running on port 5173) to call this API from the browser.
@@ -27,9 +29,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth.router)   # /api/auth/signup, /login, /logout, /me
+app.include_router(auth.router)        # /api/auth/signup, /login, /logout, /me
+app.include_router(favorites.router)   # /api/favorites (login required)
+app.include_router(trips.router)       # /api/trips (sharing a site + night)
 
-SITE_COLUMNS = "id, name, region, state, latitude, longitude, elevation_ft, bortle, road_access, notes"
+SITE_COLUMNS = "id, name, region, state, latitude, longitude, elevation_ft, bortle, road_access, open_from_month, open_to_month, notes"
 
 
 @app.get("/api/hello")
@@ -124,7 +128,8 @@ def get_rankings(
     with get_connection() as conn:
         rows = conn.execute(
             """
-            SELECT s.id, s.name, s.region, s.state, s.latitude, s.longitude, s.elevation_ft, s.bortle, s.road_access, s.notes,
+            SELECT s.id, s.name, s.region, s.state, s.latitude, s.longitude, s.elevation_ft, s.bortle, s.road_access,
+                   s.open_from_month, s.open_to_month, s.notes,
                    p.score, p.cloud_score, p.moon_score, p.darkness_score, p.light_score,
                    p.dark_start, p.dark_end, p.moon_percent, p.avg_cloud
             FROM sites s
@@ -137,7 +142,7 @@ def get_rankings(
             (night,),
         ).fetchall()
     drive = get_drive_times(lat, lon, rows)
-    results = rank_sites(rows, drive, max_drive)
+    results = rank_sites(rows, drive, max_drive, night)
     return {"night": night, "max_drive_minutes": max_drive, "drive_source": _drive_source(results), "results": results}
 
 
@@ -167,8 +172,9 @@ def get_ranking_calendar(
     calendar = []
     for night in nights:
         rows = [{**site, "score": scores.get((site["id"], night))} for site in sites]
-        ranked = rank_sites(rows, drive, max_drive)
-        best = ranked[0] if ranked and ranked[0]["score"] is not None else None
+        ranked = rank_sites(rows, drive, max_drive, night)
+        top = ranked[0] if ranked else None
+        best = top if top and top["score"] is not None and top["road_open"] else None
         calendar.append({
             "night": night,
             "sites_in_range": len(ranked),

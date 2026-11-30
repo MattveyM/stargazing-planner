@@ -116,7 +116,9 @@ def test_rankings_endpoint_returns_sites_in_range_best_first():
     assert body["drive_source"] == "estimate"
     assert all(site["drive_minutes"] <= 120 for site in results)
     assert [site["rank"] for site in results] == list(range(1, len(results) + 1))
-    scored = [site["rank_score"] for site in results if site["rank_score"] is not None]
+    open_roads = [site for site in results if site["road_open"]]
+    assert results[:len(open_roads)] == open_roads          # usually-closed roads are listed last (Week 8)
+    scored = [site["rank_score"] for site in open_roads if site["rank_score"] is not None]
     assert scored == sorted(scored, reverse=True)
 
 

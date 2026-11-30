@@ -1,7 +1,7 @@
 """Data shapes the API sends back. FastAPI uses these to check the data and build the /docs page."""
 from datetime import date, datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Site(BaseModel):
@@ -14,6 +14,8 @@ class Site(BaseModel):
     elevation_ft: int | None = None
     bortle: int
     road_access: str
+    open_from_month: int | None = None   # months the road is usually open (both None = all year)
+    open_to_month: int | None = None
     notes: str | None = None
 
 
@@ -57,6 +59,7 @@ class RankedSite(Site):
     drive_miles: float
     drive_estimated: bool              # True = rough estimate, False = real route from OpenRouteService
     rank_score: float | None = None    # score minus the drive penalty (what the list is sorted by)
+    road_open: bool = True             # False = the road is usually closed this time of year
 
 
 class Rankings(BaseModel):
@@ -72,3 +75,35 @@ class CalendarNight(BaseModel):
     best_site_id: int | None = None    # the #1 ranked site that night
     best_site_name: str | None = None
     best_score: int | None = None
+
+
+class FavoriteSite(Site):
+    saved_at: datetime
+    score_tonight: int | None = None   # tonight's score, so My Account can show it
+
+
+class TripCreate(BaseModel):
+    site_id: int
+    night: date
+    start_latitude: float = Field(ge=-90, le=90)
+    start_longitude: float = Field(ge=-180, le=180)
+    max_drive_minutes: int = Field(ge=15, le=480)
+
+
+class TripSummary(BaseModel):
+    share_code: str
+    name: str
+    site_id: int | None = None
+    night: date | None = None
+    created_at: datetime
+
+
+class SharedTrip(BaseModel):
+    """What anyone with the link sees. No email and no starting location, for privacy."""
+    share_code: str
+    name: str
+    shared_by: str
+    night: date | None = None
+    site: Site | None = None
+    score: NightScore | None = None
+    road_open: bool = True
