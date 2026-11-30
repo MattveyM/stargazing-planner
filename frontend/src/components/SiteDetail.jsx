@@ -1,24 +1,24 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { fetchForecast, fetchNights, fetchSite } from "../api";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { createTrip, fetchForecast, fetchNights, fetchSite } from "../api";
+import { useAuth } from "../auth/AuthContext";
+import { isRoadOpen, roadSeason } from "../utils/roads";
 import { scoreLevel } from "../utils/skyColors";
-import { formatNight, formatTime } from "../utils/time";
+import { formatNight } from "../utils/time";
 import CloudChart from "./CloudChart";
+import FavoriteButton from "./FavoriteButton";
+import ScoreBreakdown from "./ScoreBreakdown";
 import "./SiteDetail.css";
-
-// The four parts of the 0-100 score and how many points each is worth.
-const PARTS = [
-  { key: "cloud_score", label: "Clouds", max: 50 },
-  { key: "moon_score", label: "Moonlight", max: 20 },
-  { key: "darkness_score", label: "Hours of darkness", max: 15 },
-  { key: "light_score", label: "Light pollution", max: 15 },
-];
 
 const HOUR = 60 * 60 * 1000;
 
 export default function SiteDetail() {
   const { siteId } = useParams(); // from the URL: /sites/12
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
+  const [share, setShare] = useState(null); // { link, copied } after making a share link
+  const [shareError, setShareError] = useState("");
   const [searchParams] = useSearchParams();
   const pickedNight = searchParams.get("night"); // from the results list: /sites/12?night=2026-11-15
   const [site, setSite] = useState(null);
@@ -51,6 +51,43 @@ export default function SiteDetail() {
     return () => window.removeEventListener("keydown", onKey);
   }, [navigate]);
 
+  // A new night or site needs a new share link.
+  useEffect(() => {
+    setShare(null);
+    setShareError("");
+  }, [siteId, selectedNight]);
+
+  // "Share this night": save it as a trip, then copy the link /trips/<code>.
+  async function handleShare() {
+    if (!user) {
+      navigate("/login", { state: { from: location.pathname + location.search } });
+      return;
+    }
+    // Where the search started (passed along from the results list), or the site itself if opened directly.
+    const start = location.state?.search ?? { latitude: site.latitude, longitude: site.longitude, maxDrive: 120 };
+    setShareError("");
+    try {
+      const trip = await createTrip({
+        site_id: site.id,
+        night: selectedNight,
+        start_latitude: start.latitude,
+        start_longitude: start.longitude,
+        max_drive_minutes: start.maxDrive,
+      });
+      const link = `${window.location.origin}/trips/${trip.share_code}`;
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(link);
+        copied = true;
+      } catch {
+        // some browsers block copying; the link is shown so the user can copy it by hand
+      }
+      setShare({ link, copied });
+    } catch (err) {
+      setShareError(err.message);
+    }
+  }
+
   const night = nights.find((n) => n.night === selectedNight);
   const best = nights.length ? Math.max(...nights.map((n) => n.score)) : null;
 
@@ -77,9 +114,25 @@ export default function SiteDetail() {
             <header className="detail-header">
               <h2 id="site-title">{site.name}</h2>
               <p className="detail-meta">
-                {site.region}, {site.state} · Sky darkness: Bortle {site.bortle} · Road: {site.road_access}
+                {site.region}, {site.state} · Sky darkness: Bortle {site.bortle} (1 = darkest, 9 = city) ·{" "}
+                {roadSeason(site)}
               </p>
               {site.notes && <p className="detail-notes">{site.notes}</p>}
+              <div className="detail-actions">
+                <FavoriteButton site={site} showLabel />
+                {selectedNight && (
+                  <button type="button" className="share-button" onClick={handleShare}>
+                    {user ? "Share this night" : "Log in to share"}
+                  </button>
+                )}
+              </div>
+              {share && (
+                <p className="share-result" role="status">
+                  {share.copied ? "Link copied! " : "Copy this link: "}
+                  <input readOnly value={share.link} onFocus={(e) => e.target.select()} aria-label="Share link" />
+                </p>
+              )}
+              {shareError && <p className="error">{shareError}</p>}
             </header>
 
             {nights.length === 0 ? (
@@ -114,44 +167,12 @@ export default function SiteDetail() {
 
                 {night && (
                   <section className="night-detail">
-                    <div className="score-box">
-                      <p className="score-title">
-                        {formatNight(night.night, { weekday: "long", month: "long", day: "numeric" })}
+                    {!isRoadOpen(site, night.night) && (
+                      <p className="road-warning">
+                        The road here is usually closed this time of year. Check road status before you go.
                       </p>
-                      <p className="score-big" style={{ color: scoreLevel(night.score).color }}>
-                        {night.score}
-                        <span>/100</span>
-                      </p>
-                      <p className="score-label">{scoreLevel(night.score).label} night for stargazing</p>
-                    </div>
-
-                    <div className="breakdown">
-                      <h3>Why this score</h3>
-                      {PARTS.map((part) => (
-                        <div key={part.key} className="part-row">
-                          <span className="part-label">{part.label}</span>
-                          <span className="part-bar">
-                            <span style={{ width: `${(100 * night[part.key]) / part.max}%` }} />
-                          </span>
-                          <span className="part-value">
-                            {night[part.key]} / {part.max}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <ul className="facts">
-                      <li>
-                        <strong>Fully dark:</strong> {formatTime(night.dark_start)} – {formatTime(night.dark_end)} (
-                        {night.dark_hours} hrs)
-                      </li>
-                      <li>
-                        <strong>Moon:</strong> {night.moon_percent}% lit
-                      </li>
-                      <li>
-                        <strong>Clouds blocking the sky:</strong> {night.avg_cloud}% on average
-                      </li>
-                    </ul>
+                    )}
+                    <ScoreBreakdown night={night} />
 
                     <h3>Hourly clouds that night</h3>
                     <CloudChart hours={nightHours} />

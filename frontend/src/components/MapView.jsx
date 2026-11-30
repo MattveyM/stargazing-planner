@@ -51,7 +51,7 @@ function ShowSelected({ selectedId, markerRefs }) {
   return null;
 }
 
-export default function MapView({ sites, startPoint, ranked = false, night, selectedId, onSelect }) {
+export default function MapView({ sites, startPoint, ranked = false, night, selectedId, onSelect, linkState }) {
   const markerRefs = useRef({});
   const legend = ranked ? SCORE_LEVELS : SKY_LEVELS;
 
@@ -108,7 +108,11 @@ export default function MapView({ sites, startPoint, ranked = false, night, sele
                 <br />
                 Sky darkness: Bortle {site.bortle} · Road: {site.road_access}
                 {site.notes && <p className="popup-notes">{site.notes}</p>}
-                <Link className="popup-link" to={night ? `/sites/${site.id}?night=${night}` : `/sites/${site.id}`}>
+                <Link
+                  className="popup-link"
+                  to={night ? `/sites/${site.id}?night=${night}` : `/sites/${site.id}`}
+                  state={linkState}
+                >
                   View 7-night forecast →
                 </Link>
               </Popup>

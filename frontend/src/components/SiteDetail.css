@@ -52,3 +52,10 @@
   .night-detail { grid-template-columns: 1fr; }
   .part-row { grid-template-columns: 110px 1fr 56px; }
 }
+
+/* Week 8: save + share buttons, road warning */
+.detail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.share-button { padding: 6px 14px; border-radius: 8px; border: 1px solid #1f2a44; background: #1f2a44; color: #fff; cursor: pointer; font: inherit; }
+.share-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; font-weight: 600; color: #1a7f37; }
+.share-result input { flex: 1; min-width: 220px; padding: 6px 8px; border: 1px solid #c9cfdb; border-radius: 6px; font: inherit; color: #222; font-weight: 400; }
+.road-warning { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: #fbe4e2; color: #8a1c13; font-weight: 600; }

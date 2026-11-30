@@ -7,6 +7,7 @@ import SiteDetail from "./components/SiteDetail";
 import AccountPage from "./pages/AccountPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
+import TripPage from "./pages/TripPage";
 
 // Top bar: shows "Log in / Sign up", or the user's name and "Log out" when logged in.
 function Header() {
@@ -52,6 +53,8 @@ function App() {
           </Route>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          {/* Shared trip links: anyone can open these */}
+          <Route path="/trips/:code" element={<TripPage />} />
           {/* Protected: only for logged-in users */}
           <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
         </Routes>

@@ -27,3 +27,12 @@ body {
   .app-header .brand { font-size: 17px; }
   .header-nav { gap: 10px; font-size: 14px; }
 }
+
+/* Favorite star (used in the results, detail page, trip page, and My account) */
+.favorite-button {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; min-width: 32px; min-height: 32px;
+  border: 1px solid transparent; border-radius: 6px; background: none; color: #8a6510; font-size: 20px; line-height: 1; cursor: pointer;
+}
+.favorite-button:hover { border-color: #e2c36b; }
+.favorite-button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.favorite-text { font-size: 15px; color: #1f2a44; }

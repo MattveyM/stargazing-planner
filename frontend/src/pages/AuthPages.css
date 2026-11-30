@@ -16,3 +16,13 @@
 .account-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 4px 0 12px; }
 .account-facts dt { font-weight: 600; color: #555; }
 .account-facts dd { margin: 0; }
+
+/* Week 8: My account with favorites and shared trips */
+.account-page { max-width: 640px; display: flex; flex-direction: column; gap: 16px; }
+.auth-card h2 { margin: 0 0 6px; font-size: 20px; }
+.saved-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.saved-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.saved-list .score-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 600; font-size: 14px; }
+.saved-list button { margin-top: 0; }   /* the form buttons above have a top margin; list buttons don't */
+.auth-card .favorite-button { padding: 2px 6px; font-size: 20px; }
+.auth-card .link-button { background: none; border: none; color: #b42318; text-decoration: underline; cursor: pointer; padding: 0; font-size: 14px; }

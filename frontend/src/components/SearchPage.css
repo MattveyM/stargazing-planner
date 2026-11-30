@@ -90,3 +90,8 @@ button.secondary { background: #fff; border: 1px solid #1f2a44; color: #1f2a44; 
 .sort-row label { font-weight: 600; }
 .sort-row select { padding: 6px 8px; font-size: 15px; border: 1px solid #c9cfdb; border-radius: 6px; background: #fff; }
 .overall { font-size: 12px; color: #555; margin-top: 2px; white-space: nowrap; }
+
+/* Week 8: favorite stars, road info, Bortle note */
+.site-name-row { display: flex; align-items: center; gap: 4px; }
+.road-closed { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 4px; background: #fbe4e2; color: #b42318; font-size: 12px; font-weight: 600; }
+.table-note { margin: 0; padding: 8px 10px; font-size: 12px; color: #555; border-top: 1px solid #e5e5e5; }

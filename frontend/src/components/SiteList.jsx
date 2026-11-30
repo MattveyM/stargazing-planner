@@ -1,10 +1,13 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { formatDrive } from "../utils/distance";
+import { roadSeason } from "../utils/roads";
 import { scoreLevel } from "../utils/skyColors";
+import FavoriteButton from "./FavoriteButton";
 
 // The ranked results. Clicking a row selects that site on the map; selecting a marker highlights its row.
-export default function SiteList({ sites, night, selectedId, onSelect }) {
+// linkState: where the search started, passed to the detail page so "Share this night" can save it.
+export default function SiteList({ sites, night, selectedId, onSelect, linkState }) {
   const rowRefs = useRef({});
 
   // When a site is picked on the map, scroll its row into view.
@@ -43,13 +46,17 @@ export default function SiteList({ sites, night, selectedId, onSelect }) {
               >
                 <td>{site.rank}</td>
                 <td>
-                  {/* A real button so keyboard users can select rows too (its click reaches the row) */}
-                  <button type="button" className="row-select" aria-pressed={selected}>
-                    {site.name}
-                  </button>
-                  <div className="site-region">
-                    {site.region}, {site.state}
+                  <div className="site-name-row">
+                    <FavoriteButton site={site} />
+                    {/* A real button so keyboard users can select rows too (its click reaches the row) */}
+                    <button type="button" className="row-select" aria-pressed={selected}>
+                      {site.name}
+                    </button>
                   </div>
+                  <div className="site-region">
+                    {site.region}, {site.state} · {roadSeason(site)}
+                  </div>
+                  {!site.road_open && <div className="road-closed">Road usually closed now</div>}
                 </td>
                 <td>
                   {level ? (
@@ -70,7 +77,7 @@ export default function SiteList({ sites, night, selectedId, onSelect }) {
                 <td>{formatDrive(site)}</td>
                 <td>Bortle {site.bortle}</td>
                 <td>
-                  <Link to={`/sites/${site.id}?night=${night}`} onClick={(e) => e.stopPropagation()}>
+                  <Link to={`/sites/${site.id}?night=${night}`} state={linkState} onClick={(e) => e.stopPropagation()}>
                     Details
                   </Link>
                 </td>
@@ -79,6 +86,10 @@ export default function SiteList({ sites, night, selectedId, onSelect }) {
           })}
         </tbody>
       </table>
+      <p className="table-note">
+        Sky = Bortle scale: how dark the sky is, from 1 (darkest) to 9 (city). Sites with roads that are usually
+        closed this time of year are listed last.
+      </p>
     </div>
   );
 }

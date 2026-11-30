@@ -63,13 +63,11 @@ async function errorMessage(response) {
   return `Something went wrong (error ${response.status}). Try again.`;
 }
 
-async function postJson(path, body) {
-  const response = await fetch(`${API_URL}${path}`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body ?? {}),
-  });
+// Send JSON to our API with POST (or PUT / DELETE) and return the JSON answer, or throw a readable error.
+async function postJson(path, body, method = "POST") {
+  const options = { method, credentials: "include", headers: { "Content-Type": "application/json" } };
+  if (body != null) options.body = JSON.stringify(body);
+  const response = await fetch(`${API_URL}${path}`, options);
   if (!response.ok) throw new Error(await errorMessage(response));
   return response.json();
 }
@@ -88,6 +86,20 @@ export async function fetchMe() {
   if (!response.ok) throw new Error(`Server error ${response.status}`);
   return response.json();
 }
+
+// ---------- Favorites and shared trips (Week 8) ----------
+
+// GET /api/favorites -> the logged-in user's saved sites (with tonight's score)
+export const fetchFavorites = () => getJson("/api/favorites");
+export const addFavorite = (siteId) => postJson(`/api/favorites/${siteId}`, null, "PUT");
+export const removeFavorite = (siteId) => postJson(`/api/favorites/${siteId}`, null, "DELETE");
+
+// POST /api/trips -> save a site + night and get a share code for the link /trips/<code>
+export const createTrip = (trip) => postJson("/api/trips", trip);
+export const fetchMyTrips = () => getJson("/api/trips");
+export const deleteTrip = (code) => postJson(`/api/trips/${code}`, null, "DELETE");
+// GET /api/trips/<code> -> a shared trip (anyone with the link, no login needed)
+export const fetchTrip = (code) => getJson(`/api/trips/${encodeURIComponent(code)}`);
 
 // Turn a typed place name or zip code (like "Bothell" or "98011") into coordinates.
 // Uses Open-Meteo's free geocoding service (no API key needed).

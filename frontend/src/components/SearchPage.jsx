@@ -141,6 +141,10 @@ export default function SearchPage() {
 
   const results = useMemo(() => (rankings ? sortSites(rankings.results, sortBy) : null), [rankings, sortBy]);
   const changedSinceSearch = search && maxDriveMinutes !== search.maxDrive;
+  // Passed along to the detail page, so a shared trip remembers where the search started.
+  const linkState = search
+    ? { search: { latitude: search.point.latitude, longitude: search.point.longitude, maxDrive: search.maxDrive } }
+    : undefined;
 
   return (
     <main className="search-page">
@@ -237,7 +241,13 @@ export default function SearchPage() {
                 ? "Drive times are real driving routes."
                 : "~ means the drive time is an estimate (real routing wasn't available)."}
             </p>
-            <SiteList sites={results} night={rankings.night} selectedId={selectedId} onSelect={setSelectedId} />
+            <SiteList
+              sites={results}
+              night={rankings.night}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              linkState={linkState}
+            />
           </section>
         )}
 
@@ -249,6 +259,7 @@ export default function SearchPage() {
           night={rankings?.night}
           selectedId={selectedId}
           onSelect={results ? setSelectedId : undefined}
+          linkState={linkState}
         />
       </div>
 

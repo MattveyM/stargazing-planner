@@ -1,0 +1,8 @@
+.trip-page { max-width: 760px; margin: 32px auto; padding: 0 16px 40px; }
+.trip-page h1 { margin: 4px 0 6px; font-size: 26px; }
+.trip-kicker { margin: 0; color: #555; font-weight: 600; }
+.trip-score { margin-top: 16px; }
+.trip-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 20px; }
+.trip-open {
+  display: inline-block; padding: 10px 16px; border-radius: 8px; background: #1f2a44; color: #fff; text-decoration: none;
+}
