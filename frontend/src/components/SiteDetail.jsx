@@ -4,6 +4,7 @@ import { createTrip, fetchForecast, fetchNights, fetchSite } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { isRoadOpen, roadSeason } from "../utils/roads";
 import { scoreLevel } from "../utils/skyColors";
+import { summarizeNight } from "../utils/summary";
 import { formatNight } from "../utils/time";
 import CloudChart from "./CloudChart";
 import FavoriteButton from "./FavoriteButton";
@@ -89,6 +90,7 @@ export default function SiteDetail() {
   }
 
   const night = nights.find((n) => n.night === selectedNight);
+  const summary = night ? summarizeNight(night, forecast) : null; // one plain sentence about the night
   const best = nights.length ? Math.max(...nights.map((n) => n.score)) : null;
 
   // The chart shows the dark hours, plus one hour on each side.
@@ -172,6 +174,7 @@ export default function SiteDetail() {
                         The road here is usually closed this time of year. Check road status before you go.
                       </p>
                     )}
+                    {summary && <p className="night-summary">{summary}</p>}
                     <ScoreBreakdown night={night} />
 
                     <h3>Hourly clouds that night</h3>

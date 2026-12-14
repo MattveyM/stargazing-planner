@@ -18,9 +18,10 @@ from collections import defaultdict, deque
 import bcrypt
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from psycopg.errors import UniqueViolation
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from db import get_connection
+from passwords import password_problem
 
 router = APIRouter(prefix="/api/auth", tags=["accounts"])
 
@@ -66,6 +67,14 @@ class SignupForm(BaseModel):
         if len(value.encode()) > BCRYPT_MAX_BYTES:
             raise ValueError("password is too long (72 bytes max)")
         return value
+
+    @model_validator(mode="after")
+    def not_too_easy(self):
+        """Block common or easy-to-guess passwords (Week 10, from Expert Meeting 2)."""
+        problem = password_problem(self.password, self.email)
+        if problem:
+            raise ValueError(problem)
+        return self
 
 
 class LoginForm(BaseModel):

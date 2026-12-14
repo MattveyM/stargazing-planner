@@ -13,7 +13,7 @@ import time
 
 import httpx
 
-ORS_MATRIX_URL = "https://api.openrouteservice.org/v2/matrix/driving-car"
+ORS_MATRIX_URL = "https://api.heigit.org/openrouteservice/v2/matrix/driving-car"
 MAX_ATTEMPTS = 2
 CACHE_SECONDS = 24 * 60 * 60
 

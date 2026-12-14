@@ -5,6 +5,7 @@ import ProtectedRoute from "./auth/ProtectedRoute";
 import SearchPage from "./components/SearchPage";
 import SiteDetail from "./components/SiteDetail";
 import AccountPage from "./pages/AccountPage";
+import AdminPage from "./pages/AdminPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
 import TripPage from "./pages/TripPage";
@@ -26,6 +27,7 @@ function Header() {
         <nav className="header-nav">
           {user ? (
             <>
+              {user.is_admin && <Link to="/admin">Admin</Link>}
               <Link to="/account">{user.display_name || user.email}</Link>
               <button type="button" onClick={handleLogOut}>Log out</button>
             </>
@@ -57,6 +59,8 @@ function App() {
           <Route path="/trips/:code" element={<TripPage />} />
           {/* Protected: only for logged-in users */}
           <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
+          {/* Admins only (the server checks too) */}
+          <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

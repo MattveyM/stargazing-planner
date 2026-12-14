@@ -52,7 +52,9 @@ async function errorMessage(response) {
     const body = await response.json();
     if (typeof body.detail === "string") return body.detail; // e.g. "Email or password is incorrect."
     if (Array.isArray(body.detail)) {
-      // 422 from FastAPI: a list of field problems
+      // 422 from FastAPI: a list of field problems. Our own checks start with "Value error, ".
+      const own = body.detail.find((problem) => problem.msg?.startsWith("Value error, "));
+      if (own) return own.msg.replace("Value error, ", "").replace(/^./, (c) => c.toUpperCase());
       const fields = body.detail.map((problem) => problem.loc[problem.loc.length - 1]);
       if (fields.includes("email")) return "Enter a valid email address.";
       if (fields.includes("password")) return "Passwords need at least 8 characters.";
@@ -69,6 +71,7 @@ async function postJson(path, body, method = "POST") {
   if (body != null) options.body = JSON.stringify(body);
   const response = await fetch(`${API_URL}${path}`, options);
   if (!response.ok) throw new Error(await errorMessage(response));
+  if (response.status === 204) return null; // "No Content", e.g. after a delete
   return response.json();
 }
 
@@ -100,6 +103,11 @@ export const fetchMyTrips = () => getJson("/api/trips");
 export const deleteTrip = (code) => postJson(`/api/trips/${code}`, null, "DELETE");
 // GET /api/trips/<code> -> a shared trip (anyone with the link, no login needed)
 export const fetchTrip = (code) => getJson(`/api/trips/${encodeURIComponent(code)}`);
+
+// ---------- Admin (Week 9): the server checks that you're an admin ----------
+export const createSite = (site) => postJson("/api/admin/sites", site);
+export const updateSite = (id, site) => postJson(`/api/admin/sites/${id}`, site, "PUT");
+export const deleteSite = (id) => postJson(`/api/admin/sites/${id}`, null, "DELETE");
 
 // Turn a typed place name or zip code (like "Bothell" or "98011") into coordinates.
 // Uses Open-Meteo's free geocoding service (no API key needed).

@@ -59,3 +59,6 @@
 .share-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; font-weight: 600; color: #1a7f37; }
 .share-result input { flex: 1; min-width: 220px; padding: 6px 8px; border: 1px solid #c9cfdb; border-radius: 6px; font: inherit; color: #222; font-weight: 400; }
 .road-warning { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: #fbe4e2; color: #8a1c13; font-weight: 600; }
+
+/* Week 10: one-sentence summary of the night */
+.night-summary { margin: 0 0 12px; padding: 10px 12px; border-left: 4px solid #1f2a44; background: #f4f6fa; font-size: 16px; font-weight: 600; }

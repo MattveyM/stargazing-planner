@@ -51,7 +51,7 @@ export default function SignupPage() {
         <label htmlFor="password">Password</label>
         <input id="password" type="password" autoComplete="new-password" required value={password}
           aria-describedby="password-hint" onChange={(e) => setPassword(e.target.value)} />
-        <p id="password-hint" className="hint">At least {MIN_PASSWORD} characters.</p>
+        <p id="password-hint" className="hint">At least {MIN_PASSWORD} characters. Common passwords like &quot;password1&quot; aren&apos;t allowed; a short phrase works well.</p>
 
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" className="primary" disabled={busy}>

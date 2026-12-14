@@ -1,6 +1,6 @@
 # Runs every time code is pushed to GitHub (or a pull request is opened).
 # The back-end job starts a fresh PostgreSQL database, loads the schema and the 38 sites, and runs pytest.
-# The front-end job checks the React code for mistakes (lint) and makes sure it builds.
+# The front-end job checks the React code for mistakes (lint), runs the front-end tests, and makes sure it builds.
 name: Tests
 
 on:
@@ -79,6 +79,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Front-end tests
+        run: npm test
 
       - name: Build
         run: npm run build

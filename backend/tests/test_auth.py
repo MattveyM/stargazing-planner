@@ -105,3 +105,12 @@ def test_login_is_blocked_after_5_wrong_passwords():
         browser.post("/api/auth/login", json={"email": "star@test.example", "password": "wrong-password"})
     blocked = browser.post("/api/auth/login", json={"email": "star@test.example", "password": PASSWORD})
     assert blocked.status_code == 429                      # even the right password waits 15 minutes
+
+
+def test_common_and_easy_passwords_are_refused():
+    for weak in ("password1", "password123", "sunshine2026", "aaaaaaaa"):
+        response = sign_up(new_client(), password=weak)
+        assert response.status_code == 422, weak
+        assert "too common" in response.text or "repeated" in response.text
+    assert sign_up(new_client(), email="johnsmith@test.example", password="johnsmith-rocks").status_code == 422
+    assert sign_up(new_client(), password="dark-skies-2026").status_code == 201   # a good passphrase works

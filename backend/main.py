@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
+import admin
 import auth
 import favorites
 import trips
@@ -16,7 +17,7 @@ from rankings import rank_sites
 app = FastAPI(
     title="Stargazing Planner API",
     description="Finds the best night and place to stargaze in the Pacific Northwest.",
-    version="0.6.0",
+    version="0.7.0",
 )
 
 # Allow the React app (running on port 5173) to call this API from the browser.
@@ -32,6 +33,7 @@ app.add_middleware(
 app.include_router(auth.router)        # /api/auth/signup, /login, /logout, /me
 app.include_router(favorites.router)   # /api/favorites (login required)
 app.include_router(trips.router)       # /api/trips (sharing a site + night)
+app.include_router(admin.router)       # /api/admin/sites (admins only)
 
 SITE_COLUMNS = "id, name, region, state, latitude, longitude, elevation_ft, bortle, road_access, open_from_month, open_to_month, notes"
 
